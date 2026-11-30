@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roadmap boards · Born</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: studio tool, direct, black and white like Born's own UI.
+   IDEA: the planning wall in the studio, pinned cards moving left to right from internal to client.
+   PICTURE: the board itself, full screen, lanes, cards with hard black shadows, arrows between them.
+   COLOUR and TYPE: white ground, black ink, status colours as the only hue; DM Sans throughout.
+   LAYOUT: boards list as a grid of mini-board tiles; board view is toolbar + infinite canvas + detail panel. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0d0d);--ink:light-dark(#0d0d0d,#f2f2f2);--mute:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e4e4e4,#2a2a2a);--dot:light-dark(#d2d2d2,#2c2c2c);--card:light-dark(#fff,#171717);--zone:light-dark(#f7f7f6,#121212);--idea:#9a9a9a;--scoping:#e8a400;--building:#2f6bff;--live:#17a34a;--paused:#e5484d}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow:hidden}
+.view{height:100%;display:grid;grid-template-rows:auto 1fr}
+button,input,select,textarea{font:inherit;color:inherit}
+button,.btn{min-height:40px;padding:0 14px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);cursor:pointer;font-weight:500;font-size:14px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+button:hover,.btn:hover{background:var(--zone)}
+button.on,button.primary{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:2px solid var(--building);outline-offset:2px}
+a{color:inherit}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 16px;border-bottom:1.5px solid var(--ink);background:var(--bg);z-index:5}
+.brand{font-size:18px;font-weight:700;margin:0;letter-spacing:-.01em;text-decoration:none}
+.brand span{font-weight:400;color:var(--mute)}
+.grp{display:flex;gap:6px;align-items:center}
+.sp{margin-left:auto}
+.search{height:40px;width:190px;padding:0 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+.vis{font-size:12px;font-weight:500;border:1px solid var(--line);border-radius:20px;padding:1px 9px;color:var(--mute);white-space:nowrap}
+.vis.public{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.vis.team{border-color:var(--ink);color:var(--ink)}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--c)}
+.note{font-size:14px;color:var(--mute);margin:4px 0 12px}
+.err{color:var(--paused);font-size:14px;min-height:20px;margin:4px 0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;font-size:14px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+#toast.show{opacity:1}
+
+/* auth */
+#v-auth{display:grid;place-items:center;padding:20px;overflow:auto;background-image:radial-gradient(var(--dot) 1.2px,transparent 1.3px);background-size:24px 24px}
+.authcard{width:min(400px,100%);background:var(--card);border:1.5px solid var(--ink);border-radius:14px;box-shadow:6px 6px 0 var(--ink);padding:28px}
+.authcard h1{font-size:40px;line-height:1.05;margin:0 0 4px;letter-spacing:-.02em}
+.authcard label,.dlg label{display:block;font-size:13px;color:var(--mute);margin-bottom:12px}
+input.f,select.f,textarea.f{display:block;width:100%;margin-top:4px;font-size:16px;padding:10px 11px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)}
+input.f:focus,select.f:focus,textarea.f:focus{border-color:var(--ink);outline:none}
+.authcard button.primary{width:100%;justify-content:center;min-height:46px;font-size:16px;margin-top:6px}
+.swap{margin-top:14px;font-size:14px;color:var(--mute);text-align:center}
+.swap button{border:0;min-height:auto;padding:0;text-decoration:underline;background:none;color:var(--ink);font-size:14px}
+
+/* home */
+#v-home main{overflow:auto}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px);max-width:1400px;margin:0 auto}
+.homehead{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin-bottom:20px}
+.homehead h2{font-size:44px;line-height:1.05;margin:0 auto 0 0;letter-spacing:-.02em}
+.tabs{display:flex;gap:6px;margin-bottom:22px;flex-wrap:wrap}
+.tabs button{border-color:var(--line)}.tabs button.on{border-color:var(--ink)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:22px}
+.tile{display:block;text-decoration:none;border:1.5px solid var(--ink);border-radius:12px;background:var(--card);box-shadow:4px 4px 0 var(--ink);overflow:hidden;transition:transform .12s,box-shadow .12s}
+.tile:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink)}
+.tile svg{display:block;width:100%;height:150px;background:var(--zone);border-bottom:1.5px solid var(--ink)}
+.tile .tb{padding:12px 14px 14px}
+.tile h3{margin:0 0 4px;font-size:19px;line-height:1.2;display:flex;justify-content:space-between;gap:8px;align-items:start}
+.tile h3 span{overflow-wrap:anywhere}
+.tile p{margin:0;font-size:13px;color:var(--mute)}
+.newtile{display:grid;place-items:center;min-height:228px;border:1.5px dashed var(--mute);border-radius:12px;background:none;font-size:17px;width:100%}
+.emptyhome{color:var(--mute);grid-column:1/-1}
+
+/* board */
+#b-name{border-color:transparent;font-size:17px;font-weight:700;padding:0 8px;max-width:340px}
+#b-name:hover{border-color:var(--line)}
+#bn-text{overflow:hidden;text-overflow:ellipsis}
+#b-name:disabled{opacity:1;cursor:default;border-color:transparent;background:none}
+dialog .ph{position:sticky;top:-20px;background:var(--bg);padding:10px 0;margin-top:-10px;z-index:2}
+#chips{display:flex;gap:6px;overflow-x:auto}
+#chips button{padding:0 11px;border-color:var(--line)}
+#chips button.on{border-color:var(--ink)}
+#sync{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px;white-space:nowrap}
+#sync i{width:8px;height:8px;border-radius:50%;background:var(--idea)}
+#sync.ok i{background:var(--live)}#sync.warn i{background:var(--scoping)}#sync.bad i{background:var(--paused)}
+#v-board main{position:relative;overflow:hidden}
+#vp{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;background-image:radial-gradient(var(--dot) 1.2px,transparent 1.3px)}
+#vp.connect,#vp.connect .card{cursor:crosshair}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+.zone{position:absolute;top:-170px;border-left:1.5px dashed var(--line)}
+.zone:nth-child(even){background:color-mix(in srgb,var(--zone) 70%,transparent)}
+.zh{position:absolute;top:26px;left:30px;right:30px}
+.zh h2{margin:0;font-size:36px;line-height:1.05;font-weight:700;letter-spacing:-.02em;display:flex;align-items:center;gap:14px}
+.zh h2 b{font-size:18px;font-weight:500;border:1.5px solid var(--ink);border-radius:20px;padding:0 12px;line-height:30px}
+.zh p{margin:6px 0 0;color:var(--mute);font-size:17px}
+#links{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+#links .hit{stroke:transparent;stroke-width:18;fill:none;pointer-events:stroke;cursor:pointer}
+#links .ln{stroke:currentColor;stroke-width:2;fill:none}
+#links .lk.sel .ln{stroke-width:3}
+#links .lbl{font-size:13px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:5px}
+#ghost{stroke:var(--building);stroke-width:2;stroke-dasharray:6 6;fill:none}
+.card{position:absolute;left:0;top:0;width:240px;background:var(--card);border:1.5px solid var(--ink);border-radius:10px;padding:12px 14px;box-shadow:4px 4px 0 var(--ink);cursor:grab;user-select:none;-webkit-user-select:none}
+.card.sel{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--building),4px 4px 0 var(--ink)}
+.card.from{background:var(--ink);color:var(--bg)}
+.card.dim{opacity:.2}
+.ct{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mute)}
+.pri{border-radius:20px;padding:0 8px;border:1px solid var(--line)}
+.pri.high{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.card.from .pri.high{background:var(--bg);color:var(--ink)}
+.card h3{margin:6px 0 4px;font-size:18px;line-height:1.2;font-weight:700;overflow-wrap:anywhere}
+.card p{margin:0 0 8px;font-size:13px;line-height:1.4;color:var(--mute);overflow-wrap:anywhere}
+.cf{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;align-items:center;border-top:1px solid var(--line);padding-top:8px}
+.cf span{white-space:nowrap}
+.st{display:flex;align-items:center;gap:6px;font-weight:500}
+#empty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;color:var(--mute);background:var(--bg);padding:18px 24px;border:1.5px dashed var(--line);border-radius:12px}
+#empty strong{display:block;color:var(--ink);font-size:20px}
+#hint{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;z-index:3}
+#zoom{position:absolute;left:16px;bottom:16px;display:flex;gap:6px;z-index:3}
+#zl{min-width:64px;justify-content:center}
+#help{position:absolute;right:16px;bottom:16px;z-index:3;background:var(--bg);border:1.5px solid var(--ink);border-radius:8px;font-size:14px;max-width:290px}
+#help summary{cursor:pointer;padding:9px 14px;font-weight:500;list-style:none}
+#help ul{margin:0;padding:0 14px 12px 30px;color:var(--mute)}
+#help kbd{font:inherit;color:var(--ink);font-weight:700}
+#panel{position:absolute;top:0;right:0;bottom:0;width:350px;background:var(--bg);border-left:1.5px solid var(--ink);z-index:4;overflow-y:auto;padding:16px 18px 24px;transform:translateX(105%);transition:transform .2s}
+#panel.open{transform:none}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.ph strong{font-size:20px}
+#panel label{display:block;font-size:13px;color:var(--mute);margin-bottom:12px}
+#f-title{font-weight:700;font-size:18px}
+#panel textarea{resize:vertical;min-height:96px;line-height:1.45}
+.r2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+#p-stage{font-size:14px;margin:4px 0 14px;padding:10px 12px;background:var(--zone);border-radius:8px}
+#p-links h4,.dlg h4{margin:0 0 6px;font-size:15px}
+#p-links ul{list-style:none;margin:0 0 14px;padding:0}
+#p-links li{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:14px;border-bottom:1px solid var(--line)}
+#p-links li a{flex:1;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#p-links li button{min-height:32px;padding:0 10px;border-color:var(--line)}
+#p-links .none{color:var(--mute);font-size:14px;margin:0 0 14px}
+.pa{display:flex;gap:8px;flex-wrap:wrap}
+.danger{border-color:var(--paused);color:var(--paused)}
+
+/* dialogs */
+dialog{border:1.5px solid var(--ink);border-radius:14px;box-shadow:6px 6px 0 var(--ink);padding:0;background:var(--bg);color:var(--ink);width:min(520px,calc(100vw - 24px));max-height:calc(100vh - 40px)}
+dialog::backdrop{background:rgb(0 0 0/.35)}
+.dlg{padding:20px 22px 22px;overflow-y:auto}
+.dlg section{border-top:1px solid var(--line);padding-top:16px;margin-top:16px}
+fieldset{border:0;padding:0;margin:0 0 6px}
+legend{font-size:13px;color:var(--mute);margin-bottom:6px;padding:0}
+.radio{display:flex!important;gap:10px;align-items:flex-start;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;margin-bottom:8px!important;cursor:pointer;color:var(--ink)!important;font-size:14px!important}
+.radio:has(input:checked){border-color:var(--ink)}
+.radio input{margin-top:4px;accent-color:var(--ink)}
+.radio b{display:block;font-size:15px}
+.radio span{color:var(--mute)}.radio span b{color:var(--ink)}
+.lanerow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:6px;margin-bottom:6px}
+.lanerow input{margin:0}
+.lanerow .mini{display:flex;gap:4px}
+.mini button{min-height:40px;padding:0 10px;border-color:var(--line)}
+#s-hlist{list-style:none;padding:0;margin:10px 0 0;max-height:220px;overflow:auto}
+#s-hlist li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+#s-hlist li span{color:var(--mute)}
+
+@media(max-width:900px){.search{width:140px}.hide-s{display:none!important}}
+@media(max-width:600px){.bar{padding:8px 10px;gap:8px}.brand span{display:none}.search{flex:1;width:auto}#chips{order:9;width:100%}button,.btn{min-height:44px}.homehead h2{font-size:34px}#panel{top:auto;left:0;width:auto;height:62%;border-left:0;border-top:1.5px solid var(--ink);border-radius:14px 14px 0 0;transform:translateY(105%)}#help{display:none}.lanerow{grid-template-columns:minmax(0,1fr) auto}.lanerow .lsub{grid-column:1/-1;grid-row:2}}
+@media(prefers-reduced-motion:reduce){#panel,#toast,.tile{transition:none}}
+</style>
+</head>
+<body>
+
+<!-- ============ SIGN IN ============ -->
+<div id="v-auth" hidden>
+  <div class="authcard">
+    <h1>Born</h1>
+    <p class="note" style="font-size:16px;margin-bottom:20px">Roadmap boards for planning studio tools and client solutions.</p>
+    <form id="f-auth" novalidate>
+      <label id="l-name" hidden>Your name<input class="f" id="a-name" autocomplete="name" maxlength="80"></label>
+      <label>Email<input class="f" id="a-email" type="email" autocomplete="email" required></label>
+      <label>Password<input class="f" id="a-pass" type="password" autocomplete="current-password" required minlength="8"></label>
+      <p class="err" id="a-err" role="alert"></p>
+      <button class="primary" id="a-go" type="submit">Sign in</button>
+    </form>
+    <p class="swap"><span id="a-swaptext">New here?</span> <button type="button" id="a-swap">Create an account</button></p>
+    <p class="note" id="a-domain" hidden style="text-align:center"></p>
+  </div>
+</div>
+
+<!-- ============ BOARDS LIST ============ -->
+<div id="v-home" class="view" hidden>
+  <header class="bar">
+    <a href="/" data-nav class="brand">Born <span>· Roadmap boards</span></a>
+    <span class="note" id="who" style="margin:0 0 0 auto"></span>
+    <button id="h-out">Sign out</button>
+  </header>
+  <main>
+    <div class="band">
+      <div class="homehead"><h2>Boards</h2><input class="search" id="h-q" type="search" placeholder="Search boards" aria-label="Search boards"><button class="primary" id="h-new">+ New board</button></div>
+      <div class="tabs" id="h-tabs"><button data-t="all" class="on">All</button><button data-t="mine">Mine</button><button data-t="shared">Shared with the team</button></div>
+      <div id="grid"></div>
+    </div>
+  </main>
+</div>
+
+<!-- ============ BOARD ============ -->
+<div id="v-board" class="view" hidden>
+  <header class="bar">
+    <a href="/" data-nav id="back" class="btn">← Boards</a>
+    <button id="b-name" title="Board settings"><span id="bn-text"></span><span id="bn-vis" class="vis"></span></button>
+    <div class="grp" id="tools">
+      <button id="b-add" title="New card (N)">+ Card</button>
+      <button id="b-link" title="Link cards (C)">Link</button>
+      <button id="b-undo" title="Undo (Ctrl+Z)">Undo</button>
+      <button id="b-redo" title="Redo (Ctrl+Shift+Z)" class="hide-s">Redo</button>
+    </div>
+    <input class="search" id="q" type="search" placeholder="Search cards" aria-label="Search cards">
+    <div id="chips" role="group" aria-label="Filter by status"></div>
+    <div id="sync" class="sp"><i></i><span>Loading…</span></div>
+  </header>
+  <main>
+    <div id="vp">
+      <div id="world">
+        <div id="zones"></div>
+        <svg id="links"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g id="lg"></g><path id="ghost" d=""/></svg>
+        <div id="cards"></div>
+      </div>
+    </div>
+    <div id="empty" hidden><strong>Empty board</strong><span id="empty-t">Double-click anywhere or press N to add a card</span></div>
+    <div id="hint" hidden>Click a card, then the card it leads to. Esc to finish.</div>
+    <div id="zoom"><button id="b-zo" aria-label="Zoom out">−</button><button id="zl" title="Fit board (F)">100%</button><button id="b-zi" aria-label="Zoom in">+</button><button id="b-copy" class="hide-s" title="Copy the whole board as JSON">Copy JSON</button></div>
+    <details id="help"><summary>Shortcuts</summary><ul>
+      <li><kbd>N</kbd> new card · double-click canvas</li>
+      <li><kbd>C</kbd> link mode · <kbd>Esc</kbd> exit</li>
+      <li><kbd>Del</kbd> delete selected card or link</li>
+      <li><kbd>Ctrl Z</kbd> undo · <kbd>Ctrl ⇧ Z</kbd> redo</li>
+      <li><kbd>F</kbd> fit · scroll to pan · Ctrl+scroll or pinch to zoom</li>
+      <li>Drag a card into a lane to move its stage</li>
+    </ul></details>
+    <aside id="panel" aria-label="Card details">
+      <div class="ph"><strong id="p-head">Card</strong><button id="p-close">Close</button></div>
+      <div id="p-card">
+        <label>Title<input class="f" id="f-title" data-f="title" maxlength="140"></label>
+        <label>Notes<textarea class="f" id="f-notes" data-f="notes" rows="5" placeholder="What it does, who it's for, open questions"></textarea></label>
+        <div class="r2"><label>Status<select class="f" id="f-status" data-f="status"></select></label><label>Type<select class="f" id="f-kind" data-f="kind"></select></label></div>
+        <div class="r2"><label>Effort<select class="f" id="f-effort" data-f="effort"></select></label><label>Priority<select class="f" id="f-pri" data-f="pri"></select></label></div>
+        <div class="r2"><label>Owner<input class="f" id="f-owner" data-f="owner" maxlength="60"></label><label>Target<input class="f" id="f-quarter" data-f="quarter" maxlength="20" placeholder="Q2 2027"></label></div>
+        <div id="p-stage"></div>
+        <div id="p-links"></div>
+        <div class="pa" id="p-acts"><button id="p-dup">Duplicate</button><button id="p-del" class="danger">Delete card</button></div>
+      </div>
+      <div id="p-link" hidden><p id="p-ltext"></p><label>Label<input class="f" id="f-llabel" maxlength="60" placeholder="e.g. integrates into"></label><button id="p-ldel" class="danger">Delete link</button></div>
+    </aside>
+  </main>
+</div>
+
+<!-- ============ NEW BOARD ============ -->
+<dialog id="d-new" aria-labelledby="dn-h"><div class="dlg">
+  <div class="ph"><strong id="dn-h">New board</strong><button type="button" data-close>Cancel</button></div>
+  <label>Name<input class="f" id="n-name" maxlength="100" placeholder="e.g. 2027 tools roadmap"></label>
+  <fieldset><legend>Start with</legend>
+    <label class="radio"><input type="radio" name="tpl" value="roadmap" checked><span><b>Roadmap lanes</b>Internal · In use → Next up → Productise → Client solutions</span></label>
+    <label class="radio"><input type="radio" name="tpl" value="nnl"><span><b>Now · Next · Later</b>Simple priority lanes</span></label>
+    <label class="radio"><input type="radio" name="tpl" value="blank"><span><b>Blank canvas</b>No lanes, free-form</span></label>
+  </fieldset>
+  <fieldset><legend>Who can see it</legend>
+    <label class="radio"><input type="radio" name="nvis" value="private" checked><span><b>Private</b>Only you</span></label>
+    <label class="radio"><input type="radio" name="nvis" value="team"><span><b>Team</b>Everyone signed in can see and edit</span></label>
+    <label class="radio"><input type="radio" name="nvis" value="public"><span><b>Public</b>Team can edit, anyone with the link can view</span></label>
+  </fieldset>
+  <p class="err" id="n-err"></p>
+  <button class="primary" id="n-go" type="button">Create board</button>
+</div></dialog>
+
+<!-- ============ BOARD SETTINGS ============ -->
+<dialog id="d-set" aria-labelledby="ds-h"><div class="dlg">
+  <div class="ph"><strong id="ds-h">Board settings</strong><button type="button" data-close>Close</button></div>
+  <label>Board name<input class="f" id="s-name" maxlength="100"></label>
+  <fieldset id="s-vis"><legend>Who can see it</legend>
+    <label class="radio"><input type="radio" name="svis" value="private"><span><b>Private</b>Only you</span></label>
+    <label class="radio"><input type="radio" name="svis" value="team"><span><b>Team</b>Everyone signed in can see and edit</span></label>
+    <label class="radio"><input type="radio" name="svis" value="public"><span><b>Public</b>Team can edit, anyone with the link can view (read-only)</span></label>
+  </fieldset>
+  <p class="note" id="s-visnote"></p>
+  <div id="s-share" hidden><label>Public view link<input class="f" id="s-link" readonly></label><div class="pa" style="margin-bottom:8px"><button type="button" id="s-copy">Copy link</button><button type="button" id="s-regen" title="The old link stops working">Make a new link</button></div></div>
+  <section><h4>Lanes</h4><p class="note">Cards keep their position; lanes are the columns they sit in, left to right.</p><div id="s-lanes"></div><button type="button" id="s-addlane">+ Lane</button></section>
+  <p class="err" id="s-err"></p>
+  <button type="button" class="primary" id="s-save">Save changes</button>
+  <section id="s-owner"><h4>History</h4><p class="note">A snapshot is saved automatically every 15 minutes while people edit, and before any restore or lane change. Kept for 60 days.</p><button type="button" id="s-hist">Show snapshots</button><ul id="s-hlist"></ul></section>
+  <section><h4>Board</h4><div class="pa"><button type="button" id="s-dup">Duplicate board</button><button type="button" id="s-del" class="danger">Delete board</button></div></section>
+</div></dialog>
+
+<div id="toast" role="status"></div>
+
+<script>
+{
+/* ================= shared ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>o?JSON.parse(JSON.stringify(o)):null;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const CLIENT=uid();
+const VISL={private:'Private',team:'Team',public:'Public'};
+let me=null,allowedDomain=null;
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
+async function api(method,url,body){
+ const o={method,headers:{'x-requested-with':'roadmap'},credentials:'same-origin'};
+ if(body!==undefined){o.headers['content-type']='application/json';o.body=JSON.stringify(body)}
+ const r=await fetch(url,o);let j={};try{j=await r.json()}catch{}
+ if(!r.ok){const e=new Error(j.error||'Something went wrong');e.status=r.status;throw e}return j}
+function show(v){for(const id of ['v-auth','v-home','v-board'])$('#'+id).hidden=id!==v}
+function go(p){if(location.pathname!==p)history.pushState(null,'',p);route()}
+function ago(d){const s=(Date.now()-new Date(d))/1000;if(s<60)return'just now';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';if(s<604800)return Math.floor(s/86400)+'d ago';return new Date(d).toLocaleDateString()}
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-nav]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.button!==0)return;e.preventDefault();go(a.getAttribute('href'))});
+for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close();
+
+/* ================= auth ================= */
+let signup=false,after='/';
+function showAuth(){closeBoard();show('v-auth');document.title='Sign in · Roadmap boards';
+ if(location.pathname!=='/login'){after=location.pathname;history.replaceState(null,'','/login')}
+ $('#a-domain').hidden=!allowedDomain;$('#a-domain').textContent=allowedDomain?`Accounts use @${allowedDomain} emails.`:'';setAuthMode(signup)}
+function setAuthMode(s){signup=s;$('#l-name').hidden=!s;$('#a-go').textContent=s?'Create account':'Sign in';$('#a-swaptext').textContent=s?'Have an account?':'New here?';
+ $('#a-swap').textContent=s?'Sign in':'Create an account';$('#a-pass').autocomplete=s?'new-password':'current-password';$('#a-err').textContent=''}
+$('#a-swap').onclick=()=>setAuthMode(!signup);
+$('#f-auth').onsubmit=async e=>{e.preventDefault();const b=$('#a-go');b.disabled=true;$('#a-err').textContent='';
+ try{const j=await api('POST',signup?'/api/auth/signup':'/api/auth/login',{name:$('#a-name').value,email:$('#a-email').value,password:$('#a-pass').value});
+  me=j.user;$('#a-pass').value='';go(after&&after!=='/login'?after:'/')}catch(err){$('#a-err').textContent=err.message}finally{b.disabled=false}};
+$('#h-out').onclick=async()=>{try{await api('POST','/api/auth/logout',{})}catch{}me=null;after='/';go('/login')};
+
+/* ================= boards list ================= */
+let boardsCache=[],homeTab='all',homeQ='';
+const SC={idea:'#9a9a9a',scoping:'#e8a400',building:'#2f6bff',live:'#17a34a',paused:'#e5484d'};
+async function showHome(){closeBoard();show('v-home');document.title='Roadmap boards · Born';$('#who').textContent=me.name;renderHome();
+ try{boardsCache=(await api('GET','/api/boards')).boards;renderHome()}catch(e){if(e.status===401)return go('/login');toast(e.message)}}
+function preview(b){const pts=b.preview||[];const lanes=b.lanes||0;let x0=0,y0=-170,x1=Math.max(lanes*720,1200),y1=700;
+ for(const [x,y] of pts){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+240);y1=Math.max(y1,y+130)}
+ const w=x1-x0+80,h=y1-y0+80;let s=`<svg viewBox="${x0-40} ${y0-40} ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">`;
+ for(let i=1;i<lanes;i++)s+=`<line x1="${i*720}" x2="${i*720}" y1="${y0-40}" y2="${y1+40}" stroke="currentColor" stroke-opacity=".18" stroke-width="${w/300}" stroke-dasharray="${w/80}"/>`;
+ for(const [x,y,st] of pts)s+=`<rect x="${x}" y="${y}" width="240" height="120" rx="12" fill="${SC[st]||SC.idea}" fill-opacity=".85"/>`;
+ return s+'</svg>'}
+function renderHome(){
+ const list=boardsCache.filter(b=>homeTab==='all'||(homeTab==='mine'?b.isOwner:!b.isOwner)).filter(b=>!homeQ||b.name.toLowerCase().includes(homeQ));
+ const tiles=list.map(b=>`<a class="tile" href="/b/${encodeURIComponent(b.id)}" data-nav>${preview(b)}<div class="tb"><h3><span>${esc(b.name)}</span><span class="vis ${esc(b.visibility)}">${VISL[b.visibility]||''}</span></h3>
+  <p>${b.isOwner?'You':esc(b.owner.name)} · ${b.cardCount} card${b.cardCount===1?'':'s'} · ${ago(b.updatedAt)}</p></div></a>`).join('');
+ $('#grid').innerHTML=(homeTab!=='shared'&&!homeQ?`<button class="newtile" id="h-new2">+ New board</button>`:'')+(tiles||(homeQ||homeTab==='shared'?`<p class="emptyhome">No boards here yet.</p>`:''));
+ const n2=$('#h-new2');if(n2)n2.onclick=openNew}
+$('#h-tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;homeTab=b.dataset.t;for(const x of $('#h-tabs').children)x.classList.toggle('on',x===b);renderHome()};
+$('#h-q').oninput=e=>{homeQ=e.target.value.trim().toLowerCase();renderHome()};
+function openNew(){$('#n-name').value='';$('#n-err').textContent='';$('#d-new').showModal();$('#n-name').focus()}
+$('#h-new').onclick=openNew;
+$('#n-go').onclick=async()=>{const b=$('#n-go');b.disabled=true;
+ try{const j=await api('POST','/api/boards',{name:$('#n-name').value,template:document.querySelector('[name=tpl]:checked').value,visibility:document.querySelector('[name=nvis]:checked').value});
+  $('#d-new').close();go('/b/'+j.id)}catch(e){$('#n-err').textContent=e.message}finally{b.disabled=false}};
+$('#n-name').onkeydown=e=>{if(e.key==='Enter')$('#n-go').click()};
+
+/* ================= board ================= */
+const W=240,ZW=720;
+const STATUS={idea:'Idea',scoping:'Scoping',building:'Building',live:'Live',paused:'Paused'};
+const KIND={internal:'Internal tool',client:'Client tool',platform:'Platform',idea:'Idea'};
+const EFFORT={s:'S · days',m:'M · weeks',l:'L · a month+',xl:'XL · ongoing'};
+const PRI={high:'High',med:'Medium',low:'Low'};
+const vp=$('#vp'),world=$('#world'),cardsEl=$('#cards'),lg=$('#lg'),zonesEl=$('#zones'),panel=$('#panel');
+let board=null,boardId=null,shareToken=null,isPublic=false,es=null;
+let LANES=[],cards=new Map(),links=new Map(),view={x:40,y:200,k:.55},sel=null,selLink=null,mode='select',from=null;
+let ro=false,query='',filt='all',dragging=null,editing=null,editBefore=null,hs={};
+const undoS=[],redoS=[],timers={},outbox=new Map(),inflight=new Set();let flushT=null,flushing=false;
+
+const num=(v,d)=>Number.isFinite(+v)?Math.round(+v):d;
+function clean(d){d=d||{};return{title:String(d.title??'').slice(0,140),notes:String(d.notes??'').slice(0,4000),x:num(d.x,0),y:num(d.y,0),
+ status:STATUS[d.status]?d.status:'idea',kind:KIND[d.kind]?d.kind:'idea',effort:EFFORT[d.effort]?d.effort:'m',pri:PRI[d.pri]?d.pri:'med',
+ owner:String(d.owner??'').slice(0,60),quarter:String(d.quarter??'').slice(0,20),stage:String(d.stage??'')}}
+function cleanL(d){d=d||{};return{from:String(d.from??''),to:String(d.to??''),label:String(d.label??'').slice(0,60)}}
+const zoneIdx=x=>LANES.length?Math.max(0,Math.min(LANES.length-1,Math.floor((x+W/2)/ZW))):-1;
+const stageOf=x=>LANES.length?LANES[zoneIdx(x)].name:'';
+
+function setSync(t,c){const s=$('#sync');s.className='sp '+(c||'');s.querySelector('span').textContent=t}
+const busy=(col,id)=>{const k=col+'/'+id;return outbox.has(k)||inflight.has(k)||!!timers[k]||dragging===id||editing===id};
+
+/* ---- saving ---- */
+function persist(col,id){if(ro||!boardId)return;const m=col==='cards'?cards:links;
+ outbox.set(col+'/'+id,{t:col,id,v:clone(m.get(id))||null});setSync('Saving…','');clearTimeout(flushT);flushT=setTimeout(flush,250)}
+function persistSoon(col,id){const k=col+'/'+id;clearTimeout(timers[k]);timers[k]=setTimeout(()=>{delete timers[k];persist(col,id)},500)}
+async function flush(){flushT=null;if(flushing||!outbox.size||!boardId)return;flushing=true;const bid=boardId;
+ const batch=new Map(outbox);outbox.clear();for(const k of batch.keys())inflight.add(k);
+ try{await api('POST',`/api/boards/${encodeURIComponent(bid)}/ops`,{ops:[...batch.values()],client:CLIENT});if(bid===boardId&&!outbox.size)setSync('Saved','ok')}
+ catch(e){
+  if(e.status===403){ro=true;setSync('View only','warn');toast(e.message);applyRO()}
+  else if(e.status===401){toast('Signed out. Sign in again to keep saving.')}
+  else if(e.status===404){toast('This board was deleted')}
+  else{for(const [k,v] of batch)if(!outbox.has(k))outbox.set(k,v);setSync('Not saved · retrying','bad');flushT=setTimeout(flush,3000)}}
+ finally{for(const k of batch.keys())inflight.delete(k);flushing=false;if(outbox.size&&!flushT)flushT=setTimeout(flush,250)}}
+window.addEventListener('pagehide',()=>{if(outbox.size&&boardId&&!ro){try{fetch(`/api/boards/${encodeURIComponent(boardId)}/ops`,{method:'POST',keepalive:true,credentials:'same-origin',headers:{'content-type':'application/json','x-requested-with':'roadmap'},body:JSON.stringify({ops:[...outbox.values()],client:CLIENT})})}catch{}}});
+window.addEventListener('beforeunload',e=>{if(outbox.size||inflight.size){e.preventDefault();e.returnValue=''}});
+
+function apply(col,id,val){const m=col==='cards'?cards:links;val?m.set(id,val):m.delete(id);persist(col,id)}
+function commit(ch){if(!ch.length)return;undoS.push(ch);if(undoS.length>200)undoS.shift();redoS.length=0;btns()}
+function step(src,dst,key){if(ro)return;const ch=src.pop();if(!ch)return;const list=key==='before'?[...ch].reverse():ch;for(const c of list)apply(c.col,c.id,clone(c[key]));dst.push(ch);
+ if(sel&&!cards.has(sel))select(null);if(selLink&&!links.has(selLink))select(null);render();refreshPanel();btns()}
+const undo=()=>step(undoS,redoS,'before'),redo=()=>step(redoS,undoS,'after');
+function btns(){$('#b-undo').disabled=!undoS.length||ro;$('#b-redo').disabled=!redoS.length||ro}
+
+/* ---- open / close ---- */
+function closeBoard(){
+ if(outbox.size||flushT){clearTimeout(flushT);flush()}
+ if(es){es.close();es=null}
+ for(const k in timers){clearTimeout(timers[k]);delete timers[k]}
+ if($('#d-set').open)$('#d-set').close();
+ boardId=null;board=null;sel=null;selLink=null;mode='select';from=null;editing=null;editBefore=null;undoS.length=0;redoS.length=0;
+ panel.classList.remove('open');vp.classList.remove('connect');$('#hint').hidden=true;$('#b-link').classList.remove('on')}
+function setMeta(b){board=b;shareToken=b.shareToken||null;LANES=(b.data&&Array.isArray(b.data.lanes))?b.data.lanes.map(l=>({name:String(l.name||'Lane'),sub:String(l.sub||'')})):[];
+ if(!isPublic)ro=!b.canEdit;
+ $('#bn-text').textContent=b.name;$('#bn-vis').textContent=VISL[b.visibility]||'';$('#bn-vis').className='vis '+(VISL[b.visibility]?b.visibility:'');
+ document.title=b.name+' · Roadmap boards';applyRO()}
+function applyRO(){$('#tools').hidden=ro;$('#b-name').disabled=isPublic;$('#back').hidden=isPublic&&!me;
+ $('#empty-t').textContent=ro?'Nothing on this board yet':'Double-click anywhere or press N to add a card';btns();refreshPanel(true)}
+function mergeData(d,replace){
+ const nc=new Map(),nl=new Map();
+ for(const [id,v] of Object.entries(d.cards||{})){if(!replace&&busy('cards',id)){if(cards.has(id))nc.set(id,cards.get(id));continue}nc.set(id,clean(v))}
+ for(const [id,v] of Object.entries(d.links||{})){if(!replace&&busy('links',id)){if(links.has(id))nl.set(id,links.get(id));continue}nl.set(id,cleanL(v))}
+ if(!replace){for(const [id,v] of cards)if(!nc.has(id)&&busy('cards',id))nc.set(id,v);for(const [id,v] of links)if(!nl.has(id)&&busy('links',id))nl.set(id,v)}
+ cards=nc;links=nl;if(sel&&!cards.has(sel))select(null);if(selLink&&!links.has(selLink))select(null)}
+async function loadBoard(first){
+ const url=isPublic?`/api/public/${encodeURIComponent(shareToken)}`:`/api/boards/${encodeURIComponent(boardId)}`;
+ try{const j=await api('GET',url);const b=j.board;if(isPublic)b.shareToken=shareToken;setMeta(b);mergeData(b.data,first);render();if(first)fit();refreshPanel();
+  setSync(ro?'View only':'Live',ro?'warn':'ok');return true}
+ catch(e){if(e.status===401&&!isPublic)return go('/login');if(isPublic){boardGone(e.message);return}toast(e.message);go('/')}}
+function boardGone(msg){show('v-board');cards=new Map();links=new Map();LANES=[];render();$('#empty').hidden=false;$('#empty').querySelector('strong').textContent='Not available';
+ $('#empty-t').textContent=msg||'This board is no longer public';setSync('Offline','bad');if(es){es.close();es=null}}
+function connect(){
+ const url=isPublic?`/api/public/${encodeURIComponent(shareToken)}/events`:`/api/boards/${encodeURIComponent(boardId)}/events`;
+ es=new EventSource(url);let errored=false;
+ es.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}
+  if(m.type==='ops'){if(m.client===CLIENT)return;
+   for(const o of m.ops||[]){if((o.t!=='cards'&&o.t!=='links')||busy(o.t,o.id))continue;const map=o.t==='cards'?cards:links;
+    o.v?map.set(String(o.id),o.t==='cards'?clean(o.v):cleanL(o.v)):map.delete(String(o.id))}
+   if(sel&&!cards.has(sel))select(null);if(selLink&&!links.has(selLink))select(null);render();refreshPanel()}
+  else if(m.type==='meta'||m.type==='reload')loadBoard(false);
+  else if(m.type==='gone'){if(isPublic)boardGone();else{toast('That board was deleted or made private');go('/')}}};
+ es.onerror=()=>{errored=true;setSync('Reconnecting…','warn')};
+ es.onopen=()=>{if(errored){errored=false;loadBoard(false)}}}
+function openBoard(id,pub){closeBoard();isPublic=!!pub;if(pub){shareToken=id;boardId=null;ro=true}else{boardId=id;ro=false}
+ cards=new Map();links=new Map();LANES=[];show('v-board');setSync('Loading…','');$('#bn-text').textContent='';$('#bn-vis').textContent='';
+ applyView();render();loadBoard(true).then(ok=>{if(ok&&((isPublic&&shareToken===id)||boardId===id))connect()})}
+
+/* ---- view ---- */
+function applyView(){world.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.k})`;const g=24*view.k;
+ vp.style.backgroundSize=`${g}px ${g}px`;vp.style.backgroundPosition=`${view.x}px ${view.y}px`;$('#zl').textContent=Math.round(view.k*100)+'%'}
+const clampK=k=>Math.max(.15,Math.min(2,k));
+function zoomAt(k,cx,cy){k=clampK(k);const wx=(cx-view.x)/view.k,wy=(cy-view.y)/view.k;view.k=k;view.x=cx-wx*k;view.y=cy-wy*k;applyView()}
+function toWorld(px,py){const r=vp.getBoundingClientRect();return{x:(px-r.left-view.x)/view.k,y:(py-r.top-view.y)/view.k}}
+function fit(){const r=vp.getBoundingClientRect();if(!r.width)return;let x0=0,y0=LANES.length?-170:0,x1=Math.max(ZW*LANES.length,cards.size?0:1200),y1=LANES.length?700:600;
+ if(!LANES.length&&cards.size){x0=Infinity;y0=Infinity;x1=-Infinity;y1=-Infinity}
+ for(const [id,c] of cards){x0=Math.min(x0,c.x);y0=Math.min(y0,c.y);x1=Math.max(x1,c.x+W);y1=Math.max(y1,c.y+(hs[id]||160))}
+ const pad=40,k=clampK(Math.min((r.width-pad*2)/(x1-x0),(r.height-pad*2)/(y1-y0),1));
+ view.k=k;view.x=(r.width-(x1-x0)*k)/2-x0*k;view.y=Math.max(pad,(r.height-(y1-y0)*k)/2)-y0*k;applyView()}
+
+/* ---- render ---- */
+function matches(c){if(filt!=='all'&&c.status!==filt)return false;if(!query)return true;
+ return (c.title+' '+c.notes+' '+c.owner+' '+c.quarter+' '+KIND[c.kind]).toLowerCase().includes(query)}
+function cardHTML(id,c){
+ const cls=['card'];if(sel===id)cls.push('sel');if(from===id)cls.push('from');if(!matches(c))cls.push('dim');
+ return `<div class="${cls.join(' ')}" data-id="${esc(id)}" style="transform:translate(${c.x}px,${c.y}px)">
+ <div class="ct"><span>${KIND[c.kind]}</span><span class="pri ${c.pri}">${PRI[c.pri]}</span></div>
+ <h3>${esc(c.title||'Untitled')}</h3>${c.notes?`<p>${esc(c.notes.length>140?c.notes.slice(0,138)+'…':c.notes)}</p>`:''}
+ <div class="cf"><span class="st"><i class="dot" style="--c:var(--${c.status})"></i>${STATUS[c.status]}</span><span>${c.effort.toUpperCase()}</span>${c.quarter?`<span>${esc(c.quarter)}</span>`:''}${c.owner?`<span>${esc(c.owner)}</span>`:''}</div></div>`}
+function measure(){hs={};for(const e of cardsEl.children)hs[e.dataset.id]=e.offsetHeight}
+function render(){
+ const list=[...cards];
+ const maxY=Math.max(900,...list.map(([id,c])=>c.y+(hs[id]||260)+200));
+ zonesEl.innerHTML=LANES.map((z,i)=>{const n=list.filter(([,c])=>zoneIdx(c.x)===i).length;
+  return `<div class="zone" style="left:${i*ZW}px;width:${ZW}px;height:${maxY+170}px"><div class="zh"><h2>${esc(z.name)}<b>${n}</b></h2>${z.sub?`<p>${esc(z.sub)}</p>`:''}</div></div>`}).join('');
+ cardsEl.innerHTML=list.map(([id,c])=>cardHTML(id,c)).join('');
+ measure();drawLinks();
+ $('#empty').hidden=!board||cards.size>0;}
+function updateCard(id){const el=cardsEl.querySelector(`[data-id="${CSS.escape(id)}"]`),c=cards.get(id);if(!el||!c)return;el.outerHTML=cardHTML(id,c);measure();drawLinks()}
+function path(l){const a=cards.get(l.from),b=cards.get(l.to);if(!a||!b)return null;
+ const ha=hs[l.from]||120,hb=hs[l.to]||120,ax=a.x+W/2,ay=a.y+ha/2,bx=b.x+W/2,by=b.y+hb/2;let p1,p2,d1,d2;
+ if(Math.abs(bx-ax)>=W+20){const s=Math.sign(bx-ax);p1=[ax+s*W/2+(s>0?4:0),ay];p2=[bx-s*W/2-(s>0?6:-2),by];d1=[s,0];d2=[-s,0]}
+ else{const s=Math.sign(by-ay)||1;p1=[ax,ay+s*ha/2+(s>0?4:0)];p2=[bx,by-s*hb/2-(s>0?6:-2)];d1=[0,s];d2=[0,-s]}
+ const L=Math.max(40,Math.hypot(p2[0]-p1[0],p2[1]-p1[1])*.4);
+ return{d:`M${p1} C${p1[0]+d1[0]*L},${p1[1]+d1[1]*L} ${p2[0]+d2[0]*L},${p2[1]+d2[1]*L} ${p2}`,mx:(p1[0]+p2[0])/2,my:(p1[1]+p2[1])/2}}
+function drawLinks(){let o='';for(const [id,l] of links){const p=path(l);if(!p)continue;
+ o+=`<g class="lk${selLink===id?' sel':''}" data-lid="${esc(id)}" style="color:var(--${selLink===id?'building':'ink'})"><path class="hit" d="${p.d}"/><path class="ln" d="${p.d}" marker-end="url(#arr)"/>${l.label?`<text class="lbl" x="${p.mx}" y="${p.my-8}" text-anchor="middle">${esc(l.label)}</text>`:''}</g>`}
+ lg.innerHTML=o}
+
+/* ---- panel ---- */
+function select(id,linkId){sel=id||null;selLink=linkId||null;
+ for(const e of cardsEl.children)e.classList.toggle('sel',e.dataset.id===sel);drawLinks();refreshPanel(true)}
+function refreshPanel(force){
+ const open=!!(sel&&cards.has(sel))||!!(selLink&&links.has(selLink));panel.classList.toggle('open',open);if(!open)return;
+ $('#p-card').hidden=!sel;$('#p-link').hidden=!selLink;
+ if(selLink){const l=links.get(selLink);$('#p-head').textContent='Link';
+  $('#p-ltext').textContent=`${cards.get(l.from)?.title||'?'} → ${cards.get(l.to)?.title||'?'}`;
+  if(force||document.activeElement!==$('#f-llabel'))$('#f-llabel').value=l.label;$('#f-llabel').disabled=ro;$('#p-ldel').hidden=ro;return}
+ const c=cards.get(sel);$('#p-head').textContent=KIND[c.kind];
+ for(const el of panel.querySelectorAll('[data-f]')){if(force||document.activeElement!==el)el.value=c[el.dataset.f];el.disabled=ro}
+ const zi=zoneIdx(c.x);$('#p-stage').hidden=zi<0;if(zi>=0)$('#p-stage').textContent=`Lane: ${LANES[zi].name}.${ro?'':' Drag the card to change lanes.'}`;
+ const out=[...links].filter(([,l])=>l.from===sel),inn=[...links].filter(([,l])=>l.to===sel);
+ const li=(arr,key)=>arr.length?`<ul>${arr.map(([lid,l])=>`<li><a data-go="${esc(l[key])}">${esc(cards.get(l[key])?.title||'Untitled')}</a>${l.label?`<span style="color:var(--mute)">${esc(l.label)}</span>`:''}${ro?'':`<button data-rm="${esc(lid)}" aria-label="Remove link">Remove</button>`}</li>`).join('')}</ul>`:'<p class="none">None yet</p>';
+ $('#p-links').innerHTML=`<h4>Leads to</h4>${li(out,'to')}<h4>Depends on</h4>${li(inn,'from')}`;
+ $('#p-acts').hidden=ro}
+
+/* ---- actions ---- */
+function newCard(x,y,base){if(ro)return toast('View only');const id=uid();
+ const c=clean(Object.assign({title:'New idea',status:'idea',kind:'idea',effort:'m',pri:'med'},base||{},{x,y}));c.stage=stageOf(c.x);
+ apply('cards',id,c);commit([{col:'cards',id,before:null,after:clone(c)}]);render();select(id);
+ const t=$('#f-title');setTimeout(()=>{t.focus();t.select()},50)}
+function centerPoint(){const r=vp.getBoundingClientRect();return toWorld(r.left+r.width/2,r.top+r.height/2)}
+function delCard(id){if(ro||!cards.has(id))return;const ch=[{col:'cards',id,before:clone(cards.get(id)),after:null}];
+ for(const [lid,l] of links)if(l.from===id||l.to===id)ch.push({col:'links',id:lid,before:clone(l),after:null});
+ for(const c of ch)apply(c.col,c.id,null);commit(ch);select(null);render();toast('Card deleted · Ctrl+Z to undo')}
+function delLink(id){if(ro||!links.has(id))return;const b=clone(links.get(id));apply('links',id,null);commit([{col:'links',id,before:b,after:null}]);if(selLink===id)select(null);drawLinks();refreshPanel()}
+function addLink(a,b){if(ro||a===b)return;for(const l of links.values())if(l.from===a&&l.to===b)return toast('Already linked');
+ const id=uid(),l={from:a,to:b,label:''};apply('links',id,l);commit([{col:'links',id,before:null,after:clone(l)}]);drawLinks();refreshPanel()}
+function setMode(m){if(ro&&m==='connect')return;mode=m;from=null;vp.classList.toggle('connect',m==='connect');$('#b-link').classList.toggle('on',m==='connect');$('#hint').hidden=m!=='connect';$('#ghost').setAttribute('d','');render()}
+function clickCard(id){
+ if(mode==='connect'){if(!from){from=id;updateCard(id)}else if(from!==id){const a=from;from=null;addLink(a,id);updateCard(a);$('#ghost').setAttribute('d','')}return}
+ select(id)}
+
+/* ---- pointer ---- */
+const ptrs=new Map();let drag=null,pinch=null,lastTap=0,lastX=0,lastY=0;
+vp.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='mouse'&&e.button!==0&&e.button!==1)return;
+ ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(ptrs.size===2){const [p,q]=[...ptrs.values()],r=vp.getBoundingClientRect();
+  pinch={d:Math.hypot(p.x-q.x,p.y-q.y)||1,k:view.k,cx:(p.x+q.x)/2-r.left,cy:(p.y+q.y)/2-r.top,vx:view.x,vy:view.y};
+  if(drag&&drag.kind==='card'){const c=cards.get(drag.id);if(c){c.x=drag.ox;c.y=drag.oy}updateCard(drag.id)}drag=null;dragging=null;return}
+ const cel=e.target.closest('.card'),lk=e.target.closest('.lk');
+ try{vp.setPointerCapture(e.pointerId)}catch{}
+ if(cel&&e.button===0){const id=cel.dataset.id,c=cards.get(id);if(!c)return;drag={kind:'card',id,el:cel,sx:e.clientX,sy:e.clientY,ox:c.x,oy:c.y,moved:false,before:clone(c)}}
+ else if(lk&&e.button===0)drag={kind:'link',id:lk.dataset.lid,sx:e.clientX,sy:e.clientY,ox:view.x,oy:view.y,moved:false};
+ else drag={kind:'pan',sx:e.clientX,sy:e.clientY,ox:view.x,oy:view.y,moved:false};
+});
+vp.addEventListener('pointermove',e=>{
+ if(mode==='connect'&&from){const a=cards.get(from),p=toWorld(e.clientX,e.clientY);
+  if(a)$('#ghost').setAttribute('d',`M${a.x+W/2},${a.y+(hs[from]||120)/2} L${p.x},${p.y}`)}
+ if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pinch&&ptrs.size===2){const [p,q]=[...ptrs.values()],k=clampK(pinch.k*Math.hypot(p.x-q.x,p.y-q.y)/pinch.d);
+  const wx=(pinch.cx-pinch.vx)/pinch.k,wy=(pinch.cy-pinch.vy)/pinch.k;view.k=k;view.x=pinch.cx-wx*k;view.y=pinch.cy-wy*k;applyView();return}
+ if(!drag)return;const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;
+ if(!drag.moved&&Math.hypot(dx,dy)>4)drag.moved=true;if(!drag.moved)return;
+ if(drag.kind==='link')drag.kind='pan';
+ if(drag.kind==='pan'||(drag.kind==='card'&&(ro||mode==='connect'))){if(drag.kind==='card'){drag.kind='pan';drag.ox=view.x;drag.oy=view.y}view.x=drag.ox+dx;view.y=drag.oy+dy;applyView()}
+ else if(drag.kind==='card'){const c=cards.get(drag.id);if(!c)return;dragging=drag.id;
+  c.x=Math.round(drag.ox+dx/view.k);c.y=Math.round(drag.oy+dy/view.k);drag.el.style.transform=`translate(${c.x}px,${c.y}px)`;drawLinks()}
+});
+function endPtr(e,cancel){
+ ptrs.delete(e.pointerId);if(pinch){if(ptrs.size<2)pinch=null;drag=null;return}
+ const d=drag;drag=null;if(!d){dragging=null;return}
+ if(cancel){if(d.kind==='card'){const c=cards.get(d.id);if(c){c.x=d.ox;c.y=d.oy}dragging=null;render()}return}
+ if(d.kind==='card'){
+  if(d.moved){const c=cards.get(d.id);dragging=null;
+   if(c){c.stage=stageOf(c.x);commit([{col:'cards',id:d.id,before:d.before,after:clone(c)}]);persist('cards',d.id);render();if(sel===d.id)refreshPanel()}}
+  else{dragging=null;clickCard(d.id)}
+ }else if(d.kind==='link'&&!d.moved){if(mode!=='connect')select(null,d.id)}
+ else if(d.kind==='pan'&&!d.moved){const now=Date.now();
+  if(now-lastTap<380&&Math.hypot(e.clientX-lastX,e.clientY-lastY)<24){lastTap=0;if(!ro){const p=toWorld(e.clientX,e.clientY);newCard(Math.round(p.x-W/2),Math.round(p.y-40))}}
+  else{lastTap=now;lastX=e.clientX;lastY=e.clientY;if(mode==='connect'&&from){const a=from;from=null;updateCard(a);$('#ghost').setAttribute('d','')}else select(null)}}
+}
+vp.addEventListener('pointerup',e=>endPtr(e,false));
+vp.addEventListener('pointercancel',e=>endPtr(e,true));
+vp.addEventListener('wheel',e=>{e.preventDefault();const r=vp.getBoundingClientRect();
+ if(e.ctrlKey||e.metaKey)zoomAt(view.k*Math.exp(-e.deltaY*.01),e.clientX-r.left,e.clientY-r.top);
+ else{view.x-=e.deltaX;view.y-=e.deltaY;applyView()}},{passive:false});
+
+/* ---- panel events ---- */
+panel.addEventListener('focusin',e=>{if(e.target.dataset.f&&sel){editing=sel;editBefore=clone(cards.get(sel))}
+ if(e.target.id==='f-llabel'&&selLink){editing=selLink;editBefore=clone(links.get(selLink))}});
+panel.addEventListener('focusout',e=>{if(e.target.dataset.f||e.target.id==='f-llabel'){finishEdit();editing=null}});
+function finishEdit(){
+ if(!editBefore)return;
+ if(sel&&cards.has(sel)&&editing===sel){const c=cards.get(sel);if(JSON.stringify(c)!==JSON.stringify(editBefore)){commit([{col:'cards',id:sel,before:editBefore,after:clone(c)}]);clearTimeout(timers['cards/'+sel]);delete timers['cards/'+sel];persist('cards',sel)}}
+ else if(selLink&&links.has(selLink)&&editing===selLink){const l=links.get(selLink);if(JSON.stringify(l)!==JSON.stringify(editBefore)){commit([{col:'links',id:selLink,before:editBefore,after:clone(l)}]);clearTimeout(timers['links/'+selLink]);delete timers['links/'+selLink];persist('links',selLink)}}
+ editBefore=null}
+panel.addEventListener('input',e=>{if(ro)return;
+ if(e.target.id==='f-llabel'&&selLink){const l=links.get(selLink);if(l){l.label=e.target.value.slice(0,60);drawLinks();persistSoon('links',selLink)}return}
+ const f=e.target.dataset.f;if(!f||!sel)return;const c=cards.get(sel);if(!c)return;
+ c[f]=e.target.value;Object.assign(c,clean(c));updateCard(sel);persistSoon('cards',sel);
+ if(e.target.tagName==='SELECT'){finishEdit();editBefore=clone(c);render();refreshPanel()}});
+panel.addEventListener('click',e=>{const rm=e.target.closest('[data-rm]'),gt=e.target.closest('[data-go]');
+ if(rm)delLink(rm.dataset.rm);else if(gt&&cards.has(gt.dataset.go)){select(gt.dataset.go);const c=cards.get(gt.dataset.go),r=vp.getBoundingClientRect();
+  view.x=r.width/2-(c.x+W/2)*view.k;view.y=r.height/2-(c.y+80)*view.k;applyView()}});
+$('#p-close').onclick=()=>select(null);
+$('#p-del').onclick=()=>sel&&delCard(sel);
+$('#p-ldel').onclick=()=>selLink&&delLink(selLink);
+$('#p-dup').onclick=()=>{const c=sel&&cards.get(sel);if(c)newCard(c.x+30,c.y+30,Object.assign(clone(c),{title:c.title+' (copy)'}))};
+
+/* ---- toolbar ---- */
+$('#chips').innerHTML=[['all','All']].concat(Object.entries(STATUS)).map(([k,v])=>`<button data-s="${k}" class="${k==='all'?'on':''}">${k==='all'?'':`<i class="dot" style="--c:var(--${k})"></i>`}${v}</button>`).join('');
+$('#chips').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;filt=b.dataset.s;for(const x of $('#chips').children)x.classList.toggle('on',x===b);render()};
+$('#q').oninput=e=>{query=e.target.value.trim().toLowerCase();render()};
+const opt=m=>Object.entries(m).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+$('#f-status').innerHTML=opt(STATUS);$('#f-kind').innerHTML=opt(KIND);$('#f-effort').innerHTML=opt(EFFORT);$('#f-pri').innerHTML=opt(PRI);
+$('#b-add').onclick=()=>{const p=centerPoint();newCard(Math.round(p.x-W/2+(Math.random()*40-20)),Math.round(p.y-60))};
+$('#b-link').onclick=()=>setMode(mode==='connect'?'select':'connect');
+$('#b-undo').onclick=undo;$('#b-redo').onclick=redo;$('#zl').onclick=fit;
+$('#b-zi').onclick=()=>{const r=vp.getBoundingClientRect();zoomAt(view.k*1.2,r.width/2,r.height/2)};
+$('#b-zo').onclick=()=>{const r=vp.getBoundingClientRect();zoomAt(view.k/1.2,r.width/2,r.height/2)};
+$('#b-copy').onclick=async()=>{const data={board:board&&board.name,lanes:LANES,cards:[...cards].map(([id,c])=>Object.assign({id},c,{lane:stageOf(c.x)})),links:[...links].map(([id,l])=>Object.assign({id},l))};
+ try{await navigator.clipboard.writeText(JSON.stringify(data,null,2));toast('Board copied as JSON')}catch{toast("Couldn't copy here")}};
+document.addEventListener('keydown',e=>{
+ if($('#v-board').hidden||document.querySelector('dialog[open]'))return;
+ const t=e.target.tagName;if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT'){if(e.key==='Escape')e.target.blur();return}
+ const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
+ if(mod&&k==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
+ if(mod&&k==='y'){e.preventDefault();redo();return}
+ if(mod)return;
+ if(k==='n'&&!ro){e.preventDefault();$('#b-add').click()}
+ else if(k==='c')setMode(mode==='connect'?'select':'connect');
+ else if(k==='f')fit();
+ else if(k==='+'||k==='=')$('#b-zi').click();else if(k==='-')$('#b-zo').click();
+ else if(k==='escape'){if(mode==='connect')setMode('select');else select(null)}
+ else if(k==='delete'||k==='backspace'){if(sel)delCard(sel);else if(selLink)delLink(selLink)}
+});
+window.addEventListener('resize',()=>applyView());
+
+/* ---- board settings ---- */
+let laneDraft=[],delArmed=false;
+function drawLanes(){$('#s-lanes').innerHTML=laneDraft.map((l,i)=>`<div class="lanerow"><input class="f" data-li="${i}" data-k="name" value="${esc(l.name)}" maxlength="60" aria-label="Lane ${i+1} name"><input class="f lsub" data-li="${i}" data-k="sub" value="${esc(l.sub)}" maxlength="120" placeholder="Description" aria-label="Lane ${i+1} description">
+ <div class="mini"><button type="button" data-up="${i}" aria-label="Move left" ${i?'':'disabled'}>←</button><button type="button" data-dn="${i}" aria-label="Move right" ${i<laneDraft.length-1?'':'disabled'}>→</button><button type="button" data-x="${i}" aria-label="Remove lane">×</button></div></div>`).join('')||'<p class="note">No lanes: a free-form board.</p>';
+ $('#s-addlane').disabled=laneDraft.length>=10}
+$('#s-lanes').addEventListener('input',e=>{const i=+e.target.dataset.li;if(laneDraft[i])laneDraft[i][e.target.dataset.k]=e.target.value});
+$('#s-lanes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.x!==undefined)laneDraft.splice(+b.dataset.x,1);
+ else if(b.dataset.up!==undefined){const i=+b.dataset.up;[laneDraft[i-1],laneDraft[i]]=[laneDraft[i],laneDraft[i-1]]}
+ else if(b.dataset.dn!==undefined){const i=+b.dataset.dn;[laneDraft[i+1],laneDraft[i]]=[laneDraft[i],laneDraft[i+1]]}
+ drawLanes()});
+$('#s-addlane').onclick=()=>{laneDraft.push({name:'New lane',sub:''});drawLanes()};
+function openSettings(){if(!board||isPublic)return;delArmed=false;$('#s-del').textContent='Delete board';$('#s-err').textContent='';$('#s-hlist').innerHTML='';
+ $('#s-name').value=board.name;$('#s-name').disabled=ro;
+ for(const r of document.querySelectorAll('[name=svis]')){r.checked=r.value===board.visibility;r.disabled=!board.canManage}
+ $('#s-visnote').textContent=board.canManage?'':`Only ${board.owner.name} (the owner) can change who sees this board.`;
+ laneDraft=LANES.map(l=>({...l}));drawLanes();$('#s-addlane').disabled=ro||laneDraft.length>=10;
+ for(const el of $('#s-lanes').querySelectorAll('input,button'))el.disabled=ro;
+ $('#s-save').hidden=ro;$('#s-owner').hidden=!board.canManage;$('#s-del').hidden=!board.canManage;
+ shareUI();$('#d-set').showModal()}
+function shareUI(){const pub=board.visibility==='public'&&shareToken;$('#s-share').hidden=!pub;if(pub)$('#s-link').value=`${location.origin}/p/${shareToken}`;
+ $('#s-regen').hidden=!board.canManage}
+$('#b-name').onclick=openSettings;
+$('#s-save').onclick=async()=>{const b=$('#s-save');b.disabled=true;$('#s-err').textContent='';
+ const body={name:$('#s-name').value};const v=document.querySelector('[name=svis]:checked');
+ if(board.canManage&&v&&v.value!==board.visibility)body.visibility=v.value;
+ if(JSON.stringify(laneDraft)!==JSON.stringify(LANES))body.lanes=laneDraft.map(l=>({name:l.name.trim()||'Lane',sub:l.sub.trim()}));
+ try{const j=await api('PATCH',`/api/boards/${encodeURIComponent(boardId)}`,body);setMeta(j.board);render();shareUI();toast('Board updated');
+  if(body.visibility==='public')toast('Public link is ready to copy');else $('#d-set').close()}
+ catch(e){$('#s-err').textContent=e.message}finally{b.disabled=false}};
+$('#s-copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#s-link').value);toast('Link copied')}catch{$('#s-link').select();toast('Press Ctrl+C to copy')}};
+$('#s-regen').onclick=async()=>{try{const j=await api('POST',`/api/boards/${encodeURIComponent(boardId)}/share-token`,{});setMeta(j.board);shareUI();toast('New link made. The old one no longer works.')}catch(e){toast(e.message)}};
+$('#s-hist').onclick=async()=>{try{const j=await api('GET',`/api/boards/${encodeURIComponent(boardId)}/history`);
+ $('#s-hlist').innerHTML=j.snapshots.length?j.snapshots.map(s=>`<li><div>${esc(new Date(s.at).toLocaleString())}<br><span>${s.cards} cards · ${esc(s.reason||'auto')}</span></div><button type="button" data-restore="${esc(s.id)}">Restore</button></li>`).join(''):'<li><span>No snapshots yet. The first is saved after the next edit.</span></li>'}catch(e){toast(e.message)}};
+$('#s-hlist').onclick=async e=>{const b=e.target.closest('[data-restore]');if(!b)return;
+ if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Click to confirm';return}
+ try{await api('POST',`/api/boards/${encodeURIComponent(boardId)}/restore`,{snapshotId:+b.dataset.restore});$('#d-set').close();undoS.length=0;redoS.length=0;btns();await loadBoard(true);toast('Board restored. The previous state was saved as a snapshot.')}catch(err){toast(err.message)}};
+$('#s-dup').onclick=async()=>{try{const j=await api('POST',`/api/boards/${encodeURIComponent(boardId)}/duplicate`,{});$('#d-set').close();toast('Duplicated as a private board');go('/b/'+j.id)}catch(e){toast(e.message)}};
+$('#s-del').onclick=async()=>{if(!delArmed){delArmed=true;$('#s-del').textContent='Click again to delete';return}
+ try{const id=boardId;$('#d-set').close();closeBoard();await api('DELETE',`/api/boards/${encodeURIComponent(id)}`);toast('Board deleted');go('/')}catch(e){toast(e.message)}};
+
+/* ================= router ================= */
+function route(){const p=location.pathname;let m;
+ if((m=p.match(/^\/p\/([\w-]+)$/)))return openBoard(m[1],true);
+ if(!me)return showAuth();
+ if(p==='/login')return go('/');
+ if((m=p.match(/^\/b\/([\w-]+)$/)))return openBoard(m[1],false);
+ if(p!=='/')history.replaceState(null,'','/');
+ showHome()}
+window.addEventListener('popstate',route);
+(async()=>{try{const j=await api('GET','/api/me');me=j.user;allowedDomain=j.allowedDomain}catch{}route()})();
+}
+</script>
+</body>
+</html>

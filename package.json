@@ -1,0 +1,10 @@
+{
+  "name": "born-roadmap-boards",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Born roadmap whiteboards: multiple boards, private/team/public, live sync",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "pg": "^8.12.0" }
+}
