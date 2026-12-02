@@ -110,6 +110,16 @@ dialog .ph{position:sticky;top:-20px;background:var(--bg);padding:10px 0;margin-
 .cf{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;align-items:center;border-top:1px solid var(--line);padding-top:8px}
 .cf span{white-space:nowrap}
 .st{display:flex;align-items:center;gap:6px;font-weight:500}
+.cd{margin-top:8px;border-top:1px solid var(--line);padding-top:8px;font-size:13px}
+.cdr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cdr span{display:flex;flex-direction:column;font-weight:700;white-space:nowrap}
+.cdr small{font-size:11px;font-weight:400;color:var(--mute)}
+.cdm{display:flex;justify-content:space-between;gap:8px;margin-top:4px;color:var(--mute)}
+.cdm b{font-weight:500;color:var(--ink)}
+.cdm b.soon{color:#b77f00}
+.cdm b.over{color:var(--paused)}
+.card.from .cdm b{color:inherit}
+#p-dates{margin:-4px 0 12px;color:var(--ink)}
 #empty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;color:var(--mute);background:var(--bg);padding:18px 24px;border:1.5px dashed var(--line);border-radius:12px}
 #empty strong{display:block;color:var(--ink);font-size:20px}
 #hint{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;z-index:3}
@@ -238,7 +248,9 @@ legend{font-size:13px;color:var(--mute);margin-bottom:6px;padding:0}
         <label>Notes<textarea class="f" id="f-notes" data-f="notes" rows="5" placeholder="What it does, who it's for, open questions"></textarea></label>
         <div class="r2"><label>Status<select class="f" id="f-status" data-f="status"></select></label><label>Type<select class="f" id="f-kind" data-f="kind"></select></label></div>
         <div class="r2"><label>Effort<select class="f" id="f-effort" data-f="effort"></select></label><label>Priority<select class="f" id="f-pri" data-f="pri"></select></label></div>
-        <div class="r2"><label>Owner<input class="f" id="f-owner" data-f="owner" maxlength="60"></label><label>Target<input class="f" id="f-quarter" data-f="quarter" maxlength="20" placeholder="Q2 2027"></label></div>
+        <label>Owner<input class="f" id="f-owner" data-f="owner" maxlength="60"></label>
+        <div class="r2"><label>Start date<input class="f" type="date" id="f-start" data-f="start"></label><label>Due date<input class="f" type="date" id="f-due" data-f="due"></label></div>
+        <p id="p-dates" class="note"></p>
         <div id="p-stage"></div>
         <div id="p-links"></div>
         <div class="pa" id="p-acts"><button id="p-dup">Duplicate</button><button id="p-del" class="danger">Delete card</button></div>
@@ -362,7 +374,18 @@ const undoS=[],redoS=[],timers={},outbox=new Map(),inflight=new Set();let flushT
 const num=(v,d)=>Number.isFinite(+v)?Math.round(+v):d;
 function clean(d){d=d||{};return{title:String(d.title??'').slice(0,140),notes:String(d.notes??'').slice(0,4000),x:num(d.x,0),y:num(d.y,0),
  status:STATUS[d.status]?d.status:'idea',kind:KIND[d.kind]?d.kind:'idea',effort:EFFORT[d.effort]?d.effort:'m',pri:PRI[d.pri]?d.pri:'med',
- owner:String(d.owner??'').slice(0,60),quarter:String(d.quarter??'').slice(0,20),stage:String(d.stage??'')}}
+ owner:String(d.owner??'').slice(0,60),quarter:String(d.quarter??'').slice(0,20),stage:String(d.stage??''),start:isoD(d.start),due:isoD(d.due)}}
+function isoD(v){return typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(pd(v))?v:''}
+function pd(v){const [y,m,d]=v.split('-').map(Number);return new Date(y,m-1,d)}
+const fmtD=v=>pd(v).toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'});
+const wkD=v=>pd(v).toLocaleDateString('en-AU',{weekday:'short'});
+function today(){const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate())}
+const dayDiff=(a,b)=>Math.round((b-a)/864e5);
+function dueInfo(c){if(!c.due)return null;const n=dayDiff(today(),pd(c.due));if(c.status==='live')return{t:'Done',cls:''};
+ if(n<0)return{t:`${-n} day${n===-1?'':'s'} overdue`,cls:'over'};if(n===0)return{t:'Due today',cls:'soon'};return{t:`Due in ${n} day${n===1?'':'s'}`,cls:n<=7?'soon':''}}
+function dateRow(c){if(!c.start&&!c.due)return'';const di=dueInfo(c);const len=c.start&&c.due?dayDiff(pd(c.start),pd(c.due))+1:0;
+ return `<div class="cd"><div class="cdr">${c.start?`<span><small>Start · ${wkD(c.start)}</small>${fmtD(c.start)}</span>`:''}${c.due?`<span><small>Due · ${wkD(c.due)}</small>${fmtD(c.due)}</span>`:''}</div>`+
+ `<div class="cdm">${len>0?`<span>${len} day${len===1?'':'s'}</span>`:''}${di?`<b class="${di.cls}">${di.t}</b>`:''}</div></div>`}
 function cleanL(d){d=d||{};return{from:String(d.from??''),to:String(d.to??''),label:String(d.label??'').slice(0,60)}}
 const zoneIdx=x=>LANES.length?Math.max(0,Math.min(LANES.length-1,Math.floor((x+W/2)/ZW))):-1;
 const stageOf=x=>LANES.length?LANES[zoneIdx(x)].name:'';
@@ -450,13 +473,13 @@ function fit(){const r=vp.getBoundingClientRect();if(!r.width)return;let x0=0,y0
 
 /* ---- render ---- */
 function matches(c){if(filt!=='all'&&c.status!==filt)return false;if(!query)return true;
- return (c.title+' '+c.notes+' '+c.owner+' '+c.quarter+' '+KIND[c.kind]).toLowerCase().includes(query)}
+ return (c.title+' '+c.notes+' '+c.owner+' '+(c.start?fmtD(c.start):'')+' '+(c.due?fmtD(c.due):'')+' '+KIND[c.kind]).toLowerCase().includes(query)}
 function cardHTML(id,c){
  const cls=['card'];if(sel===id)cls.push('sel');if(from===id)cls.push('from');if(!matches(c))cls.push('dim');
  return `<div class="${cls.join(' ')}" data-id="${esc(id)}" style="transform:translate(${c.x}px,${c.y}px)">
  <div class="ct"><span>${KIND[c.kind]}</span><span class="pri ${c.pri}">${PRI[c.pri]}</span></div>
  <h3>${esc(c.title||'Untitled')}</h3>${c.notes?`<p>${esc(c.notes.length>140?c.notes.slice(0,138)+'…':c.notes)}</p>`:''}
- <div class="cf"><span class="st"><i class="dot" style="--c:var(--${c.status})"></i>${STATUS[c.status]}</span><span>${c.effort.toUpperCase()}</span>${c.quarter?`<span>${esc(c.quarter)}</span>`:''}${c.owner?`<span>${esc(c.owner)}</span>`:''}</div></div>`}
+ <div class="cf"><span class="st"><i class="dot" style="--c:var(--${c.status})"></i>${STATUS[c.status]}</span><span>${c.effort.toUpperCase()}</span>${c.owner?`<span>${esc(c.owner)}</span>`:''}</div>${dateRow(c)}</div>`}
 function measure(){hs={};for(const e of cardsEl.children)hs[e.dataset.id]=e.offsetHeight}
 function render(){
  const list=[...cards];
@@ -488,6 +511,7 @@ function refreshPanel(force){
   if(force||document.activeElement!==$('#f-llabel'))$('#f-llabel').value=l.label;$('#f-llabel').disabled=ro;$('#p-ldel').hidden=ro;return}
  const c=cards.get(sel);$('#p-head').textContent=KIND[c.kind];
  for(const el of panel.querySelectorAll('[data-f]')){if(force||document.activeElement!==el)el.value=c[el.dataset.f];el.disabled=ro}
+ {let t='';if(c.start&&c.due){const len=dayDiff(pd(c.start),pd(c.due))+1;t=len>0?`${len} day${len===1?'':'s'} from start to due.`:'Due date is before the start date.'}const di=dueInfo(c);if(di)t+=(t?' ':'')+di.t+'.';$('#p-dates').textContent=t;$('#p-dates').hidden=!t}
  const zi=zoneIdx(c.x);$('#p-stage').hidden=zi<0;if(zi>=0)$('#p-stage').textContent=`Lane: ${LANES[zi].name}.${ro?'':' Drag the card to change lanes.'}`;
  const out=[...links].filter(([,l])=>l.from===sel),inn=[...links].filter(([,l])=>l.to===sel);
  const li=(arr,key)=>arr.length?`<ul>${arr.map(([lid,l])=>`<li><a data-go="${esc(l[key])}">${esc(cards.get(l[key])?.title||'Untitled')}</a>${l.label?`<span style="color:var(--mute)">${esc(l.label)}</span>`:''}${ro?'':`<button data-rm="${esc(lid)}" aria-label="Remove link">Remove</button>`}</li>`).join('')}</ul>`:'<p class="none">None yet</p>';
@@ -569,7 +593,7 @@ function finishEdit(){
 panel.addEventListener('input',e=>{if(ro)return;
  if(e.target.id==='f-llabel'&&selLink){const l=links.get(selLink);if(l){l.label=e.target.value.slice(0,60);drawLinks();persistSoon('links',selLink)}return}
  const f=e.target.dataset.f;if(!f||!sel)return;const c=cards.get(sel);if(!c)return;
- c[f]=e.target.value;Object.assign(c,clean(c));updateCard(sel);persistSoon('cards',sel);
+ c[f]=e.target.value;Object.assign(c,clean(c));updateCard(sel);persistSoon('cards',sel);if(e.target.type==='date')refreshPanel();
  if(e.target.tagName==='SELECT'){finishEdit();editBefore=clone(c);render();refreshPanel()}});
 panel.addEventListener('click',e=>{const rm=e.target.closest('[data-rm]'),gt=e.target.closest('[data-go]');
  if(rm)delLink(rm.dataset.rm);else if(gt&&cards.has(gt.dataset.go)){select(gt.dataset.go);const c=cards.get(gt.dataset.go),r=vp.getBoundingClientRect();

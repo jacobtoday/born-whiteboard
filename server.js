@@ -74,6 +74,7 @@ const str = (v, max) => String(v ?? '').slice(0, max);
 const num = (v, d = 0) => (Number.isFinite(+v) ? Math.max(-1e6, Math.min(1e6, Math.round(+v))) : d);
 const pick = (v, list, d) => (list.includes(v) ? v : d);
 const ID_RE = /^[\w-]{1,40}$/;
+const isoDate = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(new Date(v + 'T00:00:00Z')) ? v : '');
 
 function cleanCard(d) {
   d = d && typeof d === 'object' ? d : {};
@@ -83,7 +84,8 @@ function cleanCard(d) {
     kind: pick(d.kind, ['internal', 'client', 'platform', 'idea'], 'idea'),
     effort: pick(d.effort, ['s', 'm', 'l', 'xl'], 'm'),
     pri: pick(d.pri, ['high', 'med', 'low'], 'med'),
-    owner: str(d.owner, 60), quarter: str(d.quarter, 20), stage: str(d.stage, 60)
+    owner: str(d.owner, 60), quarter: str(d.quarter, 20), stage: str(d.stage, 60),
+    start: isoDate(d.start), due: isoDate(d.due)
   };
 }
 const cleanLink = d => ({ from: str(d && d.from, 40), to: str(d && d.to, 40), label: str(d && d.label, 60) });
